@@ -152,29 +152,50 @@
       </form>
 
       <!-- Home Screen Shortcut Card for QR Scanners -->
-      <div id="homeScreenShortcutCard" class="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-3.5 space-y-2 text-left">
-        <div class="flex items-center justify-between gap-2">
+      <div id="homeScreenShortcutCard" class="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-4 space-y-3 text-left">
+        <div class="flex items-center justify-between gap-2.5">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white font-black text-base flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white font-black text-lg flex items-center justify-center shrink-0 shadow-2xs">
               R
             </div>
             <div>
-              <p class="text-xs font-extrabold text-slate-900">Add Rexall Icon to Home Screen</p>
-              <p class="text-[11px] text-slate-600">Check points from home without scanning again</p>
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900">Save Rexall App on Your Phone</p>
+              <p class="text-[11px] text-slate-600">Check points anytime from home — no QR scan needed</p>
             </div>
           </div>
           <button
             type="button"
             id="installPwaBtn"
             onclick="triggerHomeScreenInstall()"
-            class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-extrabold transition shrink-0"
+            class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-2xs transition shrink-0"
           >
-            Add Icon
+            Save Shortcut
           </button>
         </div>
-        <p id="homeScreenGuideText" class="text-[11px] text-emerald-900 font-medium leading-snug">
-          Android/Chrome: tap <strong>Add Icon</strong> above (or browser menu &rarr; <em>Add to Home Screen</em>). iPhone/Safari: tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>.
-        </p>
+
+        <!-- Visual iOS / Android Quick Guide (Expands when tapped on iPhone) -->
+        <div id="iosVisualGuideBox" class="hidden rounded-xl bg-white border border-emerald-300 p-3 space-y-2 text-xs text-slate-800 shadow-2xs">
+          <p class="font-extrabold text-emerald-900">2 Easy Taps on iPhone (Safari):</p>
+          <div class="flex items-center gap-2.5 bg-slate-50 p-2 rounded-lg border border-slate-200">
+            <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-black text-xs flex items-center justify-center shrink-0">1</span>
+            <span>Tap the <strong>Share icon (&#9109; square with up arrow)</strong> at the bottom of your screen.</span>
+          </div>
+          <div class="flex items-center gap-2.5 bg-slate-50 p-2 rounded-lg border border-slate-200">
+            <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-black text-xs flex items-center justify-center shrink-0">2</span>
+            <span>Scroll down and tap <strong>"Add to Home Screen" (+)</strong> &rarr; <strong>Add</strong>.</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-200/80">
+          <span class="text-[11px] font-semibold text-emerald-900">Prefer 1-tap save without Share menu?</span>
+          <button
+            type="button"
+            onclick="downloadStoreContactCard()"
+            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold transition"
+          >
+            1-Tap Save VIP Card to Contacts
+          </button>
+        </div>
       </div>
 
       <p id="loginMessage" class="hidden text-xs font-semibold text-center text-rose-600"></p>
@@ -1029,12 +1050,15 @@
         if (savedPhone.length === 10) {
           const inputEl = document.getElementById("loginPhoneInput");
           if (inputEl) inputEl.value = formatPhone(savedPhone);
+          if (customersMap[savedPhone]) {
+            activeCustomerPhone = savedPhone;
+            renderCustomerDashboard();
+          }
         }
       } catch (err) {}
     }
 
     window.triggerHomeScreenInstall = async function () {
-      const guideEl = document.getElementById("homeScreenGuideText");
       if (deferredInstallPrompt) {
         try {
           deferredInstallPrompt.prompt();
@@ -1043,10 +1067,36 @@
         } catch (err) {}
         return;
       }
-      if (guideEl) {
-        guideEl.innerHTML =
-          "On <strong>iPhone/Safari</strong>: tap the <strong>Share</strong> icon (square with arrow) &rarr; <strong>Add to Home Screen</strong>. On <strong>Android/Chrome</strong>: tap the <strong>&#8942; menu</strong> &rarr; <strong>Add to Home Screen</strong>.";
+      const guideBox = document.getElementById("iosVisualGuideBox");
+      if (guideBox) {
+        guideBox.classList.toggle("hidden");
       }
+    };
+
+    window.downloadStoreContactCard = function () {
+      const appUrl = window.location.href;
+      const vcard = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        "N:Reward;Rexall Discount;;;",
+        "FN:Rexall Discount Reward (Check Points)",
+        "ORG:Rexall Discount",
+        "TEL;TYPE=WORK,VOICE:216-961-1323",
+        "ADR;TYPE=WORK:;;9807 Lorain Ave;Cleveland;OH;44102;USA",
+        `URL:${appUrl}`,
+        "NOTE:Tap the website link anytime to check your Rexall VIP loyalty points and store credit!",
+        "END:VCARD"
+      ].join("\r\n");
+
+      const blob = new Blob([vcard], { type: "text/vcard;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = "Rexall-Discount-Reward.vcf";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
     };
 
     function applyAdsSnapshot(nextAds) {
@@ -1666,6 +1716,14 @@
 
     function refreshAllViews() {
       renderScrollingLocalAds();
+      if (!activeCustomerPhone) {
+        try {
+          const savedPhone = normalizePhone(localStorage.getItem("rexall_remembered_phone") || "");
+          if (savedPhone.length === 10 && customersMap[savedPhone]) {
+            activeCustomerPhone = savedPhone;
+          }
+        } catch (err) {}
+      }
       if (activeCustomerPhone && customersMap[activeCustomerPhone]) {
         renderCustomerDashboard();
       }
